@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator+</title>
+<style>
+  :root{
+    --bg-deep: #14131a;
+    --bg-panel: #1d1c26;
+    --brass: #c9a15e;
+    --brass-soft: #e8cf9c;
+    --ivory: #f3ede0;
+    --muted: #8b8896;
+    --danger: #c96a5a;
+    --op-bg: #2a2833;
+    --shadow: rgba(0,0,0,0.45);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    min-height: 100dvh;
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 10%, #262231 0%, transparent 45%),
+      radial-gradient(circle at 85% 90%, #201d2b 0%, transparent 50%),
+      var(--bg-deep);
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    padding: 16px;
+    gap: 14px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wordmark{
+    text-align:center;
+    color: var(--brass-soft);
+    font-family: Georgia, 'Times New Roman', serif;
+    letter-spacing: 3px;
+    font-size: 13px;
+    text-transform: uppercase;
+    opacity:0.75;
+  }
+
+  .calc{
+    width: 100%;
+    max-width: 340px;
+    background: linear-gradient(155deg, var(--bg-panel), #17151f);
+    border-radius: 28px;
+    padding: 5vw;
+    box-sizing: border-box;
+    box-shadow: 0 30px 60px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,161,94,0.15);
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+
+  .brand .name{
+    font-family: Georgia, serif;
+    color: var(--brass);
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+
+  .brand .tier{
+    font-size: 10px;
+    color: var(--muted);
+    border: 1px solid rgba(139,136,150,0.4);
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .display{
+    background: #0f0e14;
+    border-radius: 18px;
+    padding: 26px 20px 18px;
+    margin-bottom: 18px;
+    text-align: right;
+    border: 1px solid rgba(255,255,255,0.03);
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+  }
+
+  .display .expr{
+    min-height: 18px;
+    color: var(--muted);
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    letter-spacing: 1px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .display .current{
+    color: var(--ivory);
+    font-family: 'Courier New', monospace;
+    font-size: 40px;
+    font-weight: 600;
+    margin-top: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  .keys{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button.key{
+    border: none;
+    border-radius: 14px;
+    height: 58px;
+    font-size: 18px;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    background: #262432;
+    color: var(--ivory);
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+
+  button.key:active{ transform: scale(0.94); }
+
+  button.key.op{
+    background: var(--op-bg);
+    color: var(--brass-soft);
+  }
+
+  button.key.func{
+    background: #211f29;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  button.key.zero{ grid-column: span 2; }
+
+  button.key.equals{
+    background: linear-gradient(135deg, var(--brass), #a9813f);
+    color: #1a1712;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(201,161,94,0.3);
+  }
+
+  button.key.equals:hover{ filter: brightness(1.08); }
+
+  .hint{
+    text-align:center;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 14px;
+    letter-spacing: 0.4px;
+  }
+
+  /* Paywall modal */
+  .overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(10,9,14,0.75);
+    backdrop-filter: blur(6px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 0.25s ease;
+    z-index: 50;
+    padding: 20px;
+  }
+
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .paywall{
+    width: 100%;
+    max-width: 640px;
+    background: linear-gradient(160deg, #1e1c27, #15131c);
+    border: 1px solid rgba(201,161,94,0.25);
+    border-radius: 24px;
+    padding: 34px 30px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    transform: translateY(16px);
+    transition: transform 0.25s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .overlay.show .paywall{ transform: translateY(0); }
+
+  .paywall h2{
+    font-family: Georgia, serif;
+    color: var(--brass-soft);
+    font-size: 24px;
+    margin: 0 0 6px;
+    text-align:center;
+  }
+
+  .paywall p.sub{
+    color: var(--muted);
+    text-align:center;
+    font-size: 13.5px;
+    margin: 0 0 26px;
+    line-height: 1.5;
+  }
+
+  .tiers{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .tier-card{
+    background: #211f29;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 20px 14px;
+    text-align:center;
+    cursor:pointer;
+    transition: border 0.15s ease, transform 0.15s ease;
+  }
+
+  .tier-card:hover{
+    border-color: var(--brass);
+    transform: translateY(-4px);
+  }
+
+  .tier-card.featured{
+    border-color: var(--brass);
+    background: linear-gradient(160deg, #292537, #201e29);
+    position: relative;
+  }
+
+  .tier-card.featured::before{
+    content: "MOST POPULAR";
+    position:absolute;
+    top:-11px;
+    left:50%;
+    transform:translateX(-50%);
+    background: var(--brass);
+    color:#1a1712;
+    font-size:9px;
+    font-weight:700;
+    letter-spacing:0.5px;
+    padding:4px 10px;
+    border-radius:20px;
+  }
+
+  .tier-card .label{
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .tier-card .price{
+    color: var(--ivory);
+    font-family: 'Courier New', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .tier-card .price span{
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .tier-card .desc{
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+    margin: 10px 0 16px;
+  }
+
+  .tier-card .choose{
+    display:inline-block;
+    width:100%;
+    padding: 9px 0;
+    border-radius: 10px;
+    background: #2a2833;
+    color: var(--brass-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid rgba(201,161,94,0.3);
+  }
+
+  .tier-card.featured .choose{
+    background: var(--brass);
+    color: #1a1712;
+    border: none;
+  }
+
+  .close-row{
+    text-align:center;
+    margin-top: 22px;
+  }
+
+  .close-row button{
+    background:none;
+    border:none;
+    color: var(--muted);
+    font-size: 12.5px;
+    cursor:pointer;
+    text-decoration: underline;
+  }
+
+  .confirm{
+    text-align:center;
+    color: var(--brass-soft);
+    font-size: 13.5px;
+    margin-top: 16px;
+    display:none;
+  }
+
+  @media (max-width: 460px){
+    .tiers{ grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 380px){
+    .paywall{
+      padding: 24px 18px;
+      border-radius: 18px;
+    }
+    .paywall h2{ font-size: 20px; }
+    .display .current{ font-size: 32px; }
+    button.key{ height: 52px; font-size: 16px; }
+  }
+
+  @media (max-height: 700px){
+    .display{ padding: 18px 16px 12px; }
+    button.key{ height: 48px; }
+    .keys{ gap: 8px; }
+  }
+
+  @media (hover: none){
+    .tier-card:hover{ transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wordmark">Calculator +</div>
+
+<div class="calc">
+  <div class="brand">
+    <span class="name">Calculator+</span>
+    <span class="tier">Free Tier</span>
+  </div>
+
+  <div class="display">
+    <div class="expr" id="expr">&nbsp;</div>
+    <div class="current" id="current">0</div>
+  </div>
+
+  <div class="keys">
+    <button class="key func" onclick="clearAll()">C</button>
+    <button class="key func" onclick="backspace()">⌫</button>
+    <button class="key func" onclick="inputOp('%')">%</button>
+    <button class="key op" onclick="inputOp('÷')">÷</button>
+
+    <button class="key" onclick="inputNum('7')">7</button>
+    <button class="key" onclick="inputNum('8')">8</button>
+    <button class="key" onclick="inputNum('9')">9</button>
+    <button class="key op" onclick="inputOp('×')">×</button>
+
+    <button class="key" onclick="inputNum('4')">4</button>
+    <button class="key" onclick="inputNum('5')">5</button>
+    <button class="key" onclick="inputNum('6')">6</button>
+    <button class="key op" onclick="inputOp('−')">−</button>
+
+    <button class="key" onclick="inputNum('1')">1</button>
+    <button class="key" onclick="inputNum('2')">2</button>
+    <button class="key" onclick="inputNum('3')">3</button>
+    <button class="key op" onclick="inputOp('+')">+</button>
+
+    <button class="key zero" onclick="inputNum('0')">0</button>
+    <button class="key" onclick="inputNum('.')">.</button>
+    <button class="key equals" onclick="tryCalculate()">=</button>
+  </div>
+
+  <div class="hint">Basic input is free. Calculating results requires a plan.</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="paywall">
+    <h2>Unlock This Calculation</h2>
+    <p class="sub">Every equation deserves proper representation. Choose a plan to reveal your result.</p>
+
+    <div class="tiers">
+      <div class="tier-card" onclick="choose('Budget Friendly')">
+        <div class="label">Budget Friendly</div>
+        <div class="price">$99<span>/calc</span></div>
+        <div class="desc">One result. No decimals guaranteed. You're on your own for the "=" sign next time.</div>
+        <div class="choose">Choose Plan</div>
+      </div>
+
+      <div class="tier-card featured" onclick="choose('Semi Premium')">
+        <div class="label">Semi Premium</div>
+        <div class="price">$499<span>/calc</span></div>
+        <div class="desc">Full precision result, rounded correctly, with a complimentary "+" sign for next time.</div>
+        <div class="choose">Choose Plan</div>
+      </div>
+
+      <div class="tier-card" onclick="choose('Premium')">
+        <div class="label">Premium</div>
+        <div class="price">$999<span>/calc</span></div>
+        <div class="desc">Your result, delivered with confidence, dignity, and a decorative flourish.</div>
+        <div class="choose">Choose Plan</div>
+      </div>
+    </div>
+
+    <div class="confirm" id="confirm"></div>
+
+    <div class="close-row">
+      <button onclick="closeModal()">Maybe later, I'll do it by hand</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let expr = "";
+  let current = "0";
+  let lastOpUsed = false;
+
+  const exprEl = document.getElementById('expr');
+  const currentEl = document.getElementById('current');
+  const overlay = document.getElementById('overlay');
+  const confirmEl = document.getElementById('confirm');
+
+  function render(){
+    exprEl.textContent = expr || "\u00A0";
+    currentEl.textContent = current;
+  }
+
+  function inputNum(n){
+    if(n === '.' && current.includes('.')) return;
+    if(current === "0" && n !== '.'){
+      current = n;
+    } else {
+      current += n;
+    }
+    lastOpUsed = false;
+    render();
+  }
+
+  function inputOp(op){
+    if(lastOpUsed){
+      expr = expr.slice(0, -current.length - 3) + current + " " + op + " ";
+    } else {
+      expr += current + " " + op + " ";
+    }
+    current = "0";
+    lastOpUsed = true;
+    render();
+  }
+
+  function backspace(){
+    if(current.length > 1){
+      current = current.slice(0, -1);
+    } else {
+      current = "0";
+    }
+    render();
+  }
+
+  function clearAll(){
+    expr = "";
+    current = "0";
+    lastOpUsed = false;
+    render();
+  }
+
+  function tryCalculate(){
+    // The math is not the product. The plan is the product.
+    overlay.classList.add('show');
+    confirmEl.style.display = 'none';
+  }
+
+  function closeModal(){
+    overlay.classList.remove('show');
+  }
+
+  function choose(tierName){
+    confirmEl.style.display = 'block';
+    confirmEl.textContent = "You selected " + tierName + ". This is a demo, so no payment was taken \u2014 and your result is still a mystery.";
+  }
+
+  render();
+</script>
+
+</body>
+</html>
